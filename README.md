@@ -32,9 +32,10 @@ O sistema do notebook (Hyprland + shell illogical-impulse) como imagem **bootc**
 | `/etc/modules-load.d/*` (bbr, i2c-dev, v4l2loopback) | `/usr/lib/modules-load.d/` |
 | `/etc/sysctl.d/99-*` (zram, bbr, nmi_watchdog) | `/usr/lib/sysctl.d/` |
 | `/etc/udev/rules.d/*` (iGPU, Logitech HID++, NVIDIA PM) | `/usr/lib/udev/rules.d/` |
-| `rapl-fix-resume` (CPU presa em 400 MHz) | `/usr/lib/systemd/system-sleep/` |
+| `rapl-guard` (mantém o PL1 da CPU em 23 W; o firmware às vezes baixa para 6 W e prende a CPU em 400 MHz) | `/usr/libexec/rapl-guard` + `rapl-guard.service` |
+| `rapl-fix-resume`, `igpu-resume` (reaplicam o PL1 e os ajustes da Iris Xe ao acordar) | `/usr/lib/systemd/system-sleep/` |
 | `zram-generator.conf` (ram/2, zstd) | `/etc/systemd/` |
-| `igpu-min-freq`, `touchpad-rebind` | `/usr/lib/systemd/system/` + `/usr/libexec/touchpad-rebind` |
+| `igpu-min-freq` (Iris Xe: mínimo 450 MHz e aceleração 60/40), `touchpad-rebind` | `/usr/lib/systemd/system/` + `/usr/libexec/touchpad-rebind` |
 | `ii-login-theme` (visual da shell no login) | `/usr/libexec/ii-login-theme/apply` + units, apontando para `/var/home/geazi` |
 | kernel `zswap.enabled=0` | `/usr/lib/bootc/kargs.d/10-ii.toml` |
 

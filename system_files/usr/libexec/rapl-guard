@@ -1,0 +1,35 @@
+#!/bin/bash
+# rapl-guard: keeps the CPU's long-term power limit (PL1) at the chosen value.
+# The firmware sometimes drops PL1 of intel-rapl-mmio to 6 W (seen after
+# suspend on 2026-11-28 and without suspend on 2026-12-13), which pins the
+# CPU at 400 MHz. Checks on start and every 30 s, using bash builtins only (no
+# process is started per check). On resume the sleep hook restarts the service,
+# so the check runs at once (a signal trap would leave the timed read stuck).
+WATTS="${RAPL_WATTS:-23}"
+INTERVAL="${RAPL_INTERVAL:-30}"
+WANT=$(( WATTS * 1000000 ))
+ZONES=(/sys/class/powercap/intel-rapl:0 /sys/class/powercap/intel-rapl-mmio:0)
+
+check() {
+    local z f cur
+    for z in "${ZONES[@]}"; do
+        f="$z/constraint_0_power_limit_uw"
+        [[ -r $f ]] || continue
+        read -r cur < "$f" || continue
+        if [[ $cur != "$WANT" ]]; then
+            if echo "$WANT" > "$f" 2>/dev/null; then
+                echo "${z##*/}: PL1 $(( cur / 1000000 )) W -> ${WATTS} W"
+            else
+                echo "${z##*/}: could not set PL1 to ${WATTS} W (is ${cur} uW)"
+            fi
+        fi
+    done
+}
+
+echo "watching PL1 at ${WATTS} W every ${INTERVAL} s"
+# One never-written pipe to wait on: `read -t` is the sleep, with no fork.
+exec {wait_fd}<> <(:)
+while :; do
+    check
+    read -r -t "$INTERVAL" -u "$wait_fd" _
+done

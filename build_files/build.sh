@@ -154,6 +154,7 @@ for unit in \
     podman.socket \
     waydroid-container.service \
     igpu-min-freq.service \
+    rapl-guard.service \
     touchpad-rebind.service \
     ii-flatpak-install.service; do
     systemctl enable "$unit" || echo "AVISO: $unit nao existe na imagem"

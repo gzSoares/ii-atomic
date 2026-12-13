@@ -1,16 +1,7 @@
 #!/bin/sh
-# Ao acordar da suspensao, o firmware deixa o PL1 do intel-rapl-mmio em 6 W
-# e a CPU fica presa em 400 MHz. Restaura o limite igual ao do MSR (intel-rapl:0).
+# On resume the firmware may drop PL1 (CPU stuck at 400 MHz). rapl-guard
+# fixes it; restarting it makes it check now instead of within 30 s.
 [ "$1" = "post" ] || exit 0
-MMIO=/sys/class/powercap/intel-rapl-mmio:0
-MSR=/sys/class/powercap/intel-rapl:0
-[ -d "$MMIO" ] || exit 0
-sleep 2   # o firmware as vezes regrava o valor logo depois de acordar
-WANT=$(cat "$MSR/constraint_0_power_limit_uw" 2>/dev/null)
-[ -n "$WANT" ] && [ "$WANT" -ge 15000000 ] || WANT=20000000
-CUR=$(cat "$MMIO/constraint_0_power_limit_uw")
-if [ "$CUR" -lt "$WANT" ]; then
-    echo "$WANT" > "$MMIO/constraint_0_power_limit_uw"
-    logger -t rapl-fix-resume "PL1 mmio ${CUR} -> ${WANT} uW"
-fi
+sleep 2   # the firmware sometimes rewrites the value right after waking
+systemctl try-restart rapl-guard.service 2>/dev/null
 exit 0

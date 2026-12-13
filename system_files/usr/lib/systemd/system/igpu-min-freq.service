@@ -1,10 +1,14 @@
 [Unit]
-Description=Iris Xe: frequência mínima 450 MHz quando ativa (animações mais fluidas)
+Description=Iris Xe: frequência mínima 450 MHz e aceleração 60/40 (animações mais fluidas)
 After=systemd-modules-load.service
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'for c in /sys/class/drm/card[0-9]; do [ "$(cat $c/device/vendor 2>/dev/null)" = 0x8086 ] && [ -w $c/gt_min_freq_mhz ] && echo 450 > $c/gt_min_freq_mhz; done; true'
+# Min 450 MHz (2026-11-10). RPS thresholds up 60 / down 40 instead of 95/85
+# (2026-12-13): measured with a Twitch live playing, workspace switches went
+# from 53% to 44.5% GPU busy and 690 -> 898 MHz, for +0.3 W. Down is written
+# before and after up so down < up holds whichever way the values move.
+ExecStart=/bin/sh -c 'for c in /sys/class/drm/card[0-9]; do [ "$(cat $c/device/vendor 2>/dev/null)" = 0x8086 ] || continue; [ -w $c/gt_min_freq_mhz ] && echo 450 > $c/gt_min_freq_mhz; g=$c/gt/gt0; if [ -w $g/rps_up_threshold_pct ]; then echo 40 > $g/rps_down_threshold_pct; echo 60 > $g/rps_up_threshold_pct; echo 40 > $g/rps_down_threshold_pct; fi; done; true'
 RemainAfterExit=yes
 
 [Install]

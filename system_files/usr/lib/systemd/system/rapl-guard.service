@@ -1,0 +1,20 @@
+[Unit]
+Description=Keep the CPU long-term power limit (PL1) at the chosen value
+After=sysinit.target
+
+[Service]
+Type=simple
+Environment=RAPL_WATTS=23
+Environment=RAPL_INTERVAL=30
+ExecStart=/usr/libexec/rapl-guard
+Restart=on-failure
+RestartSec=10
+SyslogIdentifier=rapl-guard
+Nice=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target

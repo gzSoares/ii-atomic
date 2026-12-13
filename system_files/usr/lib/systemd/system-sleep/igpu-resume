@@ -1,0 +1,6 @@
+#!/bin/sh
+# On resume, re-apply the Iris Xe settings of igpu-min-freq.service
+# (min 450 MHz, RPS thresholds 60/40) in case the driver reset them.
+[ "$1" = "post" ] || exit 0
+systemctl restart igpu-min-freq.service 2>/dev/null
+exit 0
