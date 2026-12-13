@@ -40,6 +40,13 @@ jobs:
           echo "registry=$(echo '${{ env.IMAGE_REGISTRY }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
           echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
 
+      # The build asks the GitHub API for the matugen RPM. Anonymous calls from
+      # the shared runner IPs hit the rate limit (403, 2026-12-13), so the
+      # job's token goes in as a build secret: it is mounted only for that RUN
+      # and never ends up in the image.
+      - name: Token para a API do GitHub
+        run: printf '%s' "${{ secrets.GITHUB_TOKEN }}" > "${{ runner.temp }}/gh_token"
+
       - name: Build
         id: build
         uses: redhat-actions/buildah-build@v2
@@ -48,6 +55,11 @@ jobs:
           image: ${{ steps.meta.outputs.image }}
           tags: latest ${{ steps.meta.outputs.date }}
           oci: false
+          extra-args: --secret=id=GITHUB_TOKEN,src=${{ runner.temp }}/gh_token
+
+      - name: Apagar o token
+        if: always()
+        run: rm -f "${{ runner.temp }}/gh_token"
 
       - name: Login no GHCR
         if: github.event_name != 'pull_request'

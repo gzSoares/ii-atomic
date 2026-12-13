@@ -23,7 +23,10 @@ COPY --from=akmods-nvidia /kernel-rpms /kernel-rpms
 
 FROM ${BASE_IMAGE}:${FEDORA_VERSION}
 
+# GITHUB_TOKEN (optional): lets build.sh call the GitHub API without the
+# anonymous rate limit; the workflow passes it, a local build works without it.
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=secret,id=GITHUB_TOKEN \
     --mount=type=cache,dst=/var/cache \
     --mount=type=tmpfs,dst=/tmp \
     /ctx/build_files/build.sh

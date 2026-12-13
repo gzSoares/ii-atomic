@@ -1,9 +1,16 @@
 # Atalhos para testar no proprio PC antes de subir (precisa de podman e just).
 image := "localhost/ii-atomic:latest"
 
-# Gera a imagem localmente
+# Gera a imagem localmente (com o token do `gh`, se logado, para a API do GitHub)
 build:
-    podman build --pull=newer -t {{image}} .
+    #!/usr/bin/env bash
+    set -euo pipefail
+    secret=()
+    if tok=$(gh auth token 2>/dev/null) && [ -n "$tok" ]; then
+        f=$(mktemp); trap 'rm -f "$f"' EXIT; printf '%s' "$tok" > "$f"
+        secret=(--secret "id=GITHUB_TOKEN,src=$f")
+    fi
+    podman build --pull=newer "${secret[@]}" -t {{image}} .
 
 # Abre um shell dentro da imagem gerada, para conferir pacotes
 shell:

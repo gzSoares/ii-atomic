@@ -98,11 +98,18 @@ dnf5 -y install --setopt=install_weak_deps=False $(pkgs shell.txt)
 # O Quickshell NAO vem dai: aqueles RPMs sao antigos e foram compilados contra
 # outro Qt. Ele vem do COPR errornointernet/quickshell (shell.txt).
 mkdir -p /tmp/ii-rpms
-curl -fsSL https://api.github.com/repos/end-4/ii-package-builds/releases/tags/packages-fedora \
+# With the workflow's token the API call is not subject to the anonymous rate
+# limit (403 from shared runner IPs). xtrace off so the token is not logged.
+GH_AUTH=()
+{ set +x; } 2>/dev/null
+[ -s /run/secrets/GITHUB_TOKEN ] && GH_AUTH=(-H "Authorization: Bearer $(cat /run/secrets/GITHUB_TOKEN)")
+curl -fsSL --retry 3 --retry-all-errors "${GH_AUTH[@]}" https://api.github.com/repos/end-4/ii-package-builds/releases/tags/packages-fedora \
     | jq -r '.assets[].browser_download_url' \
     | grep -E "/matugen-[^/]*\.fc${FEDORA}\.x86_64\.rpm$" \
     | sort -V | tail -1 \
     | while read -r url; do curl -fsSL --retry 3 -o "/tmp/ii-rpms/$(basename "$url")" "$url"; done
+set -x
+unset GH_AUTH
 dnf5 -y install --nogpgcheck /tmp/ii-rpms/matugen-*.rpm
 
 # O Quickshell usa APIs internas do Qt: a versao precisa bater exatamente
