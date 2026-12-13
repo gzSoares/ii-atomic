@@ -1,0 +1,81 @@
+# Gera a imagem e publica em ghcr.io/<seu-usuario>/<nome-do-repo>
+name: Build da imagem
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "20 6 * * *"   # todo dia (03:20 em Brasilia): pega as atualizacoes do Fedora
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE_REGISTRY: ghcr.io/${{ github.repository_owner }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      SIGNING_SECRET: ${{ secrets.SIGNING_SECRET }}
+    steps:
+      - name: Liberar espaco no runner
+        uses: ublue-os/remove-unwanted-software@v9
+
+      - uses: actions/checkout@v4
+
+      - name: Nome e tags
+        id: meta
+        run: |
+          echo "image=$(echo '${{ github.event.repository.name }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+          echo "registry=$(echo '${{ env.IMAGE_REGISTRY }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+          echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        id: build
+        uses: redhat-actions/buildah-build@v2
+        with:
+          containerfiles: ./Containerfile
+          image: ${{ steps.meta.outputs.image }}
+          tags: latest ${{ steps.meta.outputs.date }}
+          oci: false
+
+      - name: Login no GHCR
+        if: github.event_name != 'pull_request'
+        uses: redhat-actions/podman-login@v1
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push
+        id: push
+        if: github.event_name != 'pull_request'
+        uses: redhat-actions/push-to-registry@v2
+        with:
+          image: ${{ steps.build.outputs.image }}
+          tags: ${{ steps.build.outputs.tags }}
+          registry: ${{ steps.meta.outputs.registry }}
+          extra-args: --compression-format=zstd:chunked
+
+      # Assinatura opcional: so roda se o secret SIGNING_SECRET existir (ver README)
+      - name: Instalar cosign
+        if: github.event_name != 'pull_request' && env.SIGNING_SECRET != ''
+        uses: sigstore/cosign-installer@v3
+
+      - name: Assinar
+        if: github.event_name != 'pull_request' && env.SIGNING_SECRET != ''
+        run: |
+          echo "$SIGNING_SECRET" > cosign.key
+          cosign login ghcr.io -u ${{ github.actor }} -p ${{ secrets.GITHUB_TOKEN }}
+          cosign sign -y --key cosign.key ${{ steps.meta.outputs.registry }}/${{ steps.meta.outputs.image }}@${{ steps.push.outputs.digest }}
+          rm -f cosign.key

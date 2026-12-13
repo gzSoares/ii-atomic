@@ -1,0 +1,16 @@
+#!/usr/bin/bash
+# Instala (uma vez por item) os Flatpaks listados em /usr/share/ii-atomic/flatpaks.txt.
+# Roda em todo boot, mas so baixa o que ainda nao esta instalado.
+set -uo pipefail
+LIST=/usr/share/ii-atomic/flatpaks.txt
+flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+installed=$(flatpak list --system --app --columns=application)
+missing=()
+while read -r app; do
+    app=${app%%#*}; app=${app//[[:space:]]/}
+    [ -n "$app" ] || continue
+    grep -qxF "$app" <<<"$installed" || missing+=("$app")
+done < "$LIST"
+[ ${#missing[@]} -eq 0 ] && exit 0
+echo "Instalando: ${missing[*]}"
+flatpak install --system -y --noninteractive flathub "${missing[@]}"

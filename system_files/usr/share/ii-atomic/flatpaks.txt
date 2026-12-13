@@ -1,0 +1,14 @@
+ai.storyteller.gridcraft
+ai.storyteller.pdfcraft
+ai.storyteller.wordcraft
+com.dec05eba.gpu_screen_recorder
+com.discordapp.Discord
+com.obsproject.Studio
+com.vivaldi.Vivaldi
+im.riot.Riot
+org.fedoraproject.MediaWriter
+org.ladybird.Ladybird
+org.telegram.desktop
+# Substitutos de pacotes do Arch/AUR sem RPM
+com.spotify.Client
+org.localsend.localsend_app

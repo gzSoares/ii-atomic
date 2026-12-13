@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch the shell's look for the login screen
+
+[Path]
+PathChanged=/var/home/geazi/.cache/ii-login-theme/stamp
+
+[Install]
+WantedBy=multi-user.target

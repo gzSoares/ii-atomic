@@ -1,0 +1,181 @@
+#!/usr/bin/bash
+# Monta a imagem ii-atomic. Roda dentro do Containerfile, como root.
+set -euxo pipefail
+
+CTX=/ctx
+FEDORA=$(rpm -E %fedora)
+dnf5 -y install dnf5-plugins
+
+# Le uma lista de pacotes: ignora comentarios e linhas vazias
+pkgs() { sed 's/#.*//' "$CTX/packages/$1" | tr -s ' \t' '\n' | sed '/^$/d'; }
+
+# ---------------------------------------------------------------- repositorios
+# Sem RPM Fusion: a base-main ja traz ffmpeg completo e drivers VA-API pelo
+# negativo17, e misturar os dois repositorios quebra o driver NVIDIA.
+
+for repo in $(pkgs copr.txt); do
+    dnf5 -y copr enable "$repo"
+done
+
+# VSCodium
+cat > /etc/yum.repos.d/vscodium.repo <<'EOF'
+[vscodium]
+name=VSCodium
+baseurl=https://download.vscodium.com/rpms/
+enabled=1
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=https://gitlab.com/paulcarroty/vscodium-deb-rpm-repo/-/raw/master/pub.gpg
+EOF
+
+# Vivaldi e Google Chrome instalam em /opt, que no bootc aponta para /var.
+# Durante o build, /opt vira pasta de verdade; no fim, o conteudo vai para
+# /usr/lib/opt e o tmpfiles recria os links em /var/opt a cada boot.
+cat > /etc/yum.repos.d/vivaldi.repo <<'EOF'
+[vivaldi]
+name=Vivaldi
+baseurl=https://repo.vivaldi.com/stable/rpm/x86_64
+enabled=1
+gpgcheck=1
+gpgkey=https://repo.vivaldi.com/stable/linux_signing_key.pub
+EOF
+cat > /etc/yum.repos.d/google-chrome.repo <<'EOF'
+[google-chrome]
+name=Google Chrome
+baseurl=https://dl.google.com/linux/chrome/rpm/stable/x86_64
+enabled=1
+gpgcheck=1
+gpgkey=https://dl.google.com/linux/linux_signing_key.pub
+EOF
+
+# ---------------------------------------------------------------- kernel + NVIDIA + v4l2loopback
+# Os modulos pre-compilados so servem para o kernel exato com que foram feitos.
+source "$CTX/akmods-nvidia/kmods/nvidia-vars"     # define KERNEL_VERSION
+BASE_KERNEL=$(rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel-core | tail -1)
+if [ "$BASE_KERNEL" != "$KERNEL_VERSION" ]; then
+    echo "=== Kernel da base ($BASE_KERNEL) != kernel dos modulos ($KERNEL_VERSION): trocando"
+    for p in kernel kernel-core kernel-modules kernel-modules-core kernel-modules-extra; do
+        rpm --erase --nodeps "$p" || true
+    done
+    dnf5 -y install \
+        "$CTX"/kernel-rpms/kernel-[0-9]*.rpm \
+        "$CTX"/kernel-rpms/kernel-core-*.rpm \
+        "$CTX"/kernel-rpms/kernel-modules-*.rpm
+fi
+dnf5 versionlock add kernel kernel-core kernel-modules kernel-modules-core kernel-modules-extra
+
+# Camera virtual (OBS, DroidCam): programa + modulo pre-compilado
+dnf5 -y install "$CTX"/akmods/common/v4l2loopback-*.rpm \
+    "$CTX"/akmods/kmods/kmod-v4l2loopback-"$KERNEL_VERSION"-*.rpm
+
+# Driver NVIDIA com o script da propria Universal Blue (o nvidia-install.sh
+# vem dentro da imagem akmods-nvidia-open). MULTILIB=0: sem libs 32 bits;
+# a Steam, se usar, vai por Flatpak.
+mkdir -p /tmp/akmods-nvidia
+cp -a "$CTX"/akmods-nvidia/. /tmp/akmods-nvidia/
+IMAGE_NAME=base AKMODNV_PATH=/tmp/akmods-nvidia MULTILIB=0 \
+    bash /tmp/akmods-nvidia/ublue-os/nvidia-install.sh
+rm -f /usr/share/vulkan/icd.d/nouveau_icd.*.json
+ln -sf libnvidia-ml.so.1 /usr/lib64/libnvidia-ml.so
+cat > /usr/lib/bootc/kargs.d/00-nvidia.toml <<'EOF'
+kargs = ["rd.driver.blacklist=nouveau", "modprobe.blacklist=nouveau", "nvidia-drm.modeset=1"]
+EOF
+
+# ---------------------------------------------------------------- remocoes
+for p in $(pkgs remove.txt); do
+    rpm -q "$p" >/dev/null 2>&1 && dnf5 -y remove "$p" || true
+done
+
+# /opt vira pasta de verdade durante o build (microtex, Vivaldi e Chrome
+# instalam ali); no fim o conteudo vai para /usr/lib/opt
+if [ -L /opt ]; then rm /opt; fi
+mkdir -p /opt
+
+# ---------------------------------------------------------------- shell (obrigatorio)
+dnf5 -y install --setopt=install_weak_deps=False $(pkgs shell.txt)
+
+# matugen (cores da shell): RPM que o end4 publica, so a versao deste Fedora.
+# O Quickshell NAO vem dai: aqueles RPMs sao antigos e foram compilados contra
+# outro Qt. Ele vem do COPR errornointernet/quickshell (shell.txt).
+mkdir -p /tmp/ii-rpms
+curl -fsSL https://api.github.com/repos/end-4/ii-package-builds/releases/tags/packages-fedora \
+    | jq -r '.assets[].browser_download_url' \
+    | grep -E "/matugen-[^/]*\.fc${FEDORA}\.x86_64\.rpm$" \
+    | sort -V | tail -1 \
+    | while read -r url; do curl -fsSL --retry 3 -o "/tmp/ii-rpms/$(basename "$url")" "$url"; done
+dnf5 -y install --nogpgcheck /tmp/ii-rpms/matugen-*.rpm
+
+# O Quickshell usa APIs internas do Qt: a versao precisa bater exatamente
+QT_MM=$(rpm -q --qf '%{VERSION}' qt6-qtbase | cut -d. -f1,2)
+if ! rpm -q --requires quickshell-git | grep -q "Qt_${QT_MM}_PRIVATE_API"; then
+    echo "ERRO: quickshell-git nao foi compilado contra o Qt ${QT_MM}"
+    rpm -q --requires quickshell-git | grep PRIVATE_API
+    exit 1
+fi
+rpm -q quickshell-git matugen
+
+# ---------------------------------------------------------------- extras (opcional)
+dnf5 -y install --skip-unavailable $(pkgs extras.txt) 2>&1 | tee /tmp/extras.log
+echo "=== Pacotes extras que nao existem no Fedora ${FEDORA}:"
+for p in $(pkgs extras.txt); do rpm -q --whatprovides "$p" >/dev/null 2>&1 || echo "  - $p"; done
+
+# Navegadores e editor (/opt contornado como explicado acima)
+dnf5 -y install vivaldi-stable google-chrome-stable codium
+mkdir -p /usr/lib/opt
+for d in /opt/*; do
+    [ -e "$d" ] || continue
+    name=$(basename "$d")
+    mv "$d" "/usr/lib/opt/$name"
+    echo "L+ /var/opt/$name - - - - /usr/lib/opt/$name" >> /usr/lib/tmpfiles.d/ii-opt.conf
+done
+rmdir /opt && ln -s var/opt /opt
+
+# ---------------------------------------------------------------- arquivos de sistema
+cp -a "$CTX/system_files/." /
+
+# ---------------------------------------------------------------- tela de login
+if rpm -q plasma-login-manager >/dev/null 2>&1; then
+    systemctl enable plasmalogin.service
+    systemctl enable ii-login-theme.path
+else
+    # Fedora sem Plasma Login Manager: usa SDDM (o tema da shell nao se aplica)
+    dnf5 -y install sddm sddm-breeze
+    systemctl enable sddm.service
+fi
+
+# ---------------------------------------------------------------- servicos
+for unit in \
+    bluetooth.service \
+    NetworkManager.service \
+    power-profiles-daemon.service \
+    thermald.service \
+    firewalld.service \
+    sshd.service \
+    podman.socket \
+    waydroid-container.service \
+    igpu-min-freq.service \
+    touchpad-rebind.service \
+    ii-flatpak-install.service; do
+    systemctl enable "$unit" || echo "AVISO: $unit nao existe na imagem"
+done
+
+# Hyprland: a config Lua do shell precisa da versao nova
+echo "=== Versoes chave:"
+rpm -q hyprland quickshell-git qt6-qtbase kernel
+
+# ---------------------------------------------------------------- limpeza
+# Repositorios de terceiros ficam desligados no sistema instalado:
+# atualizacao so pela imagem.
+for repo in $(pkgs copr.txt); do dnf5 -y copr disable "$repo"; done
+sed -i 's/^enabled=1/enabled=0/' /etc/yum.repos.d/{vscodium,vivaldi,google-chrome}.repo
+# initramfs novo: inclui o driver NVIDIA (o nvidia-install.sh forca o
+# carregamento cedo) e os ajustes de modprobe deste repositorio
+KVER=$(ls /usr/lib/modules | head -1)
+depmod -a "$KVER"
+export DRACUT_NO_XATTR=1
+dracut --no-hostonly --kver "$KVER" --reproducible --zstd -v --add ostree \
+    -f "/usr/lib/modules/$KVER/initramfs.img"
+chmod 0600 "/usr/lib/modules/$KVER/initramfs.img"
+
+dnf5 clean all
+rm -rf /tmp/* /var/log/dnf5* /var/lib/dnf

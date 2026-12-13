@@ -1,0 +1,15 @@
+# Lets the logged-in user open the hidraw node of Logitech devices, so the shell
+# can read their battery over HID++ (scripts/bluetooth/hidpp_battery.py) without
+# Solaar. Same match as Solaar's 42-logitech-unify-permissions.rules, hidraw only.
+# Instalado pela imagem ii-atomic.
+ACTION=="remove", GOTO="ii_logitech_end"
+SUBSYSTEM!="hidraw", GOTO="ii_logitech_end"
+ATTRS{idVendor}=="046d", GOTO="ii_logitech_apply"
+KERNELS=="0005:046D:*", GOTO="ii_logitech_apply"
+# Bluetooth Logitech device that BlueZ registered with vendor 0000 (happens after
+# re-pairing): recognised by Logitech's HID++ usage page 0xFF43 in its descriptor
+KERNELS=="0005:0000:0000.*", PROGRAM="/bin/sh -c 'od -An -v -tx1 -w65536 /sys%p/device/report_descriptor | grep -q \"06 43 ff\"'", GOTO="ii_logitech_apply"
+GOTO="ii_logitech_end"
+LABEL="ii_logitech_apply"
+TAG+="uaccess"
+LABEL="ii_logitech_end"

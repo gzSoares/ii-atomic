@@ -1,0 +1,6 @@
+[Unit]
+Description=Copy the shell's look to Plasma Login Manager
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/ii-login-theme/apply /var/home/geazi/.cache/ii-login-theme

@@ -1,0 +1,4 @@
+output/
+cosign.key
+*.iso
+*.qcow2

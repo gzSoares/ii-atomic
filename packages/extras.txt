@@ -1,0 +1,30 @@
+# Equivalentes Fedora dos seus pacotes do Arch (pacman -Qe).
+# Opcionais: se algum nome nao existir, o build avisa e segue.
+# sistema e hardware
+bluez bluez-tools btrfs-progs smartmontools thermald usbutils igt-gpu-tools
+power-profiles-daemon libva-intel-media-driver libva-utils
+mesa-vulkan-drivers vulkan-tools mesa-demos zram-generator nss-mdns wsdd
+scx-scheds fuse-sshfs samba gvfs gvfs-smb rclone android-tools
+# containers e VMs (nvidia-container-toolkit ja vem com o driver)
+podman podman-compose podman-docker buildah distrobox
+qemu-kvm qemu-ui-sdl edk2-ovmf swtpm spice-vdagent waydroid
+# KDE / contas / integracao
+kde-connect ark spectacle kde-gtk-config kdegraphics-thumbnailers ffmpegthumbs
+ffmpegthumbnailer kf6-kimageformats kquickimageeditor kf6-purpose
+kaccounts-integration-qt6 kaccounts-providers signon-kwallet-extension
+gnome-online-accounts evolution-data-server qt6ct network-manager-applet
+plasma-login-manager
+# multimidia e audio
+mpv yt-dlp pipewire-alsa pipewire-jack-audio-connection-kit pipewire-gstreamer
+pipewire-pulseaudio ladspa-swh-plugins piper
+# jogos
+gamemode gamescope mangohud
+# ferramentas
+btop fastfetch fd-find git gh less nano zip unzip mkcert cmatrix inetutils
+python3-pip pipx python3-pyside6 python3-secretstorage python3-tkinter
+qt6-qtwebchannel qt6-qtwebengine SDL3_ttf
+tesseract-langpack-por tesseract-langpack-jpn
+java-latest-openjdk scrcpy firefox
+# fontes
+google-noto-sans-fonts google-noto-serif-fonts google-noto-sans-cjk-fonts
+google-noto-color-emoji-fonts dejavu-sans-fonts liberation-fonts

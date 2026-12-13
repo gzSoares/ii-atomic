@@ -1,0 +1,10 @@
+[Unit]
+Description=Recupera o touchpad I2C-HID se falhar no boot
+After=systemd-udevd.service systemd-modules-load.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/touchpad-rebind
+
+[Install]
+WantedBy=multi-user.target

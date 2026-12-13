@@ -1,0 +1,41 @@
+# Gera um ISO instalador da imagem (rode a mao em Actions > Gerar ISO).
+# O ISO fica em Artifacts da execucao, valido por 7 dias.
+name: Gerar ISO
+
+on:
+  workflow_dispatch:
+
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Liberar espaco no runner
+        uses: ublue-os/remove-unwanted-software@v9
+
+      - uses: actions/checkout@v4
+
+      - name: Nome da imagem
+        id: meta
+        run: |
+          echo "ref=ghcr.io/$(echo '${{ github.repository_owner }}/${{ github.event.repository.name }}' | tr '[:upper:]' '[:lower:]'):latest" >> "$GITHUB_OUTPUT"
+
+      - name: Baixar a imagem
+        run: sudo podman pull ${{ steps.meta.outputs.ref }}
+
+      - name: Gerar ISO
+        id: iso
+        uses: osbuild/bootc-image-builder-action@main
+        with:
+          config-file: ./disk_config/iso.toml
+          image: ${{ steps.meta.outputs.ref }}
+          types: anaconda-iso
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ii-atomic-iso
+          path: ${{ steps.iso.outputs.output-directory }}
+          retention-days: 7
+          compression-level: 0

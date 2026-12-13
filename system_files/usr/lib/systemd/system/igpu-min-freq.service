@@ -1,0 +1,11 @@
+[Unit]
+Description=Iris Xe: frequência mínima 450 MHz quando ativa (animações mais fluidas)
+After=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'for c in /sys/class/drm/card[0-9]; do [ "$(cat $c/device/vendor 2>/dev/null)" = 0x8086 ] && [ -w $c/gt_min_freq_mhz ] && echo 450 > $c/gt_min_freq_mhz; done; true'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

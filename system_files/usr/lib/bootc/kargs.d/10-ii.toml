@@ -1,0 +1,2 @@
+# Mesmo parametro do Arch: zswap desligado (o swap e so o zram)
+kargs = ["zswap.enabled=0"]

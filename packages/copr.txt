@@ -1,0 +1,12 @@
+# Repositorios COPR ativados durante o build (desligados no fim da imagem).
+# Os 5 primeiros sao os mesmos que o end4 usa no instalador para Fedora.
+ririko66z/dots-hyprland
+sdegler/hyprland
+deltacopy/darkly
+alternateved/eza
+atim/starship
+# Quickshell sempre compilado contra o Qt atual do Fedora
+errornointernet/quickshell
+# Extras deste sistema
+bieszczaders/kernel-cachyos-addons
+zeno/scrcpy

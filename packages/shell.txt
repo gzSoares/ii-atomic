@@ -1,0 +1,40 @@
+# Essenciais: Hyprland + shell illogical-impulse (lista do end4 para Fedora).
+# Se algum faltar, o build FALHA, de proposito.
+# audio
+cava pavucontrol wireplumber libdbusmenu-gtk3-devel playerctl
+# backlight
+geoclue2 brightnessctl ddcutil
+# basic
+bc coreutils cliphist cmake curl wget2 ripgrep jq xdg-utils rsync yq
+# cursor e temas
+bibata-cursor-theme adw-gtk3-theme breeze-cursor-theme breeze-icon-theme kf6-breeze-icons
+breeze-plus-icon-theme darkly eza fish fontconfig kitty starship
+florian-karsten-space-grotesk-fonts jetbrains-mono-nerd-fonts
+google-material-symbols-vf-rounded-fonts material-icons-fonts readex-pro-fonts-all
+google-rubik-vf-fonts twitter-twemoji-fonts google-sans-flex-vf-fonts
+# hyprland
+hyprland hyprland-guiutils hyprsunset wl-clipboard
+# kde
+bluedevil gnome-keyring NetworkManager plasma-nm polkit-kde dolphin plasma-systemsettings
+# microtex
+microtex
+# portais
+xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-kde xdg-desktop-portal-hyprland
+# python
+clang uv gtk4-devel libadwaita-devel libsoup3-devel libportal-gtk4 gobject-introspection-devel
+python3 python3-devel
+# quickshell (COPR errornointernet/quickshell, compilado contra o Qt do Fedora)
+quickshell-git
+# dependencias do quickshell
+qt6-qtdeclarative qt6-qtbase jemalloc qt6-qtsvg pipewire-libs libxcb wayland-devel
+qt6-qtwayland qt5-qtwayland libdrm breakpad kf6-kirigami libunwind-devel
+qt6-qt5compat qt6-qtimageformats qt6-qtpositioning qt6-qtquicktimeline qt6-qtsensors
+qt6-qttools qt6-qttranslations qt6-qtvirtualkeyboard qt6-qtmultimedia kdialog kf6-syntax-highlighting
+# screencapture
+hyprshot slurp swappy tesseract tesseract-langpack-eng wf-recorder
+# toolkit
+upower wtype ydotool
+# widgets
+fuzzel glib2 ImageMagick hypridle hyprlock hyprpicker songrec translate-shell qalculate wlogout
+# extra
+mpvpaper unzip

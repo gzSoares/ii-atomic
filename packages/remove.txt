@@ -1,0 +1,3 @@
+# Removidos da base antes de instalar o resto.
+# tuned-ppd conflita com o power-profiles-daemon que o shell usa.
+tuned-ppd
