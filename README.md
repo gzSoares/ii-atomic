@@ -45,7 +45,7 @@ No bootc, `/usr/local` aponta para `/var`, por isso tudo o que estava lá foi pa
 
 ### 1. Subir no GitHub
 ```bash
-cd ~/Downloads/ii-atomic
+cd ~/Projects/ii-atomic
 git init -b main
 git add .
 git commit -m "ii-atomic: primeira versao"
