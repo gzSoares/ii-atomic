@@ -179,3 +179,13 @@ chmod 0600 "/usr/lib/modules/$KVER/initramfs.img"
 
 dnf5 clean all
 rm -rf /tmp/* /var/log/dnf5* /var/lib/dnf
+# bootc container lint: nada em /run e pastas de /var recriadas pelo tmpfiles
+rm -rf /run/dnf /run/plasmalogin /run/selinux-policy
+rm -f /var/lib/xkb/README.compiled
+cat > /usr/lib/tmpfiles.d/ii-var.conf <<'EOF'
+d /var/lib/lxc 0755 root root - -
+d /var/lib/lxcfs 0755 root root - -
+d /var/lib/power-profiles-daemon 0755 root root - -
+d /var/lib/samba/drivers 0775 root printadmin - -
+d /var/lib/waydroid 0755 root root - -
+EOF

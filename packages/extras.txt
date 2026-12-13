@@ -10,7 +10,7 @@ podman podman-compose podman-docker buildah distrobox
 qemu-kvm qemu-ui-sdl edk2-ovmf swtpm spice-vdagent waydroid
 # KDE / contas / integracao
 kde-connect ark spectacle kde-gtk-config kdegraphics-thumbnailers ffmpegthumbs
-ffmpegthumbnailer kf6-kimageformats kquickimageeditor kf6-purpose
+ffmpegthumbnailer kf6-kimageformats kquickimageeditor-qt6 kf6-purpose
 kaccounts-integration-qt6 kaccounts-providers signon-kwallet-extension
 gnome-online-accounts evolution-data-server qt6ct network-manager-applet
 plasma-login-manager
@@ -20,7 +20,7 @@ pipewire-pulseaudio ladspa-swh-plugins piper
 # jogos
 gamemode gamescope mangohud
 # ferramentas
-btop fastfetch fd-find git gh less nano zip unzip mkcert cmatrix inetutils
+btop fastfetch fd-find git gh less nano zip unzip mkcert cmatrix
 python3-pip pipx python3-pyside6 python3-secretstorage python3-tkinter
 qt6-qtwebchannel qt6-qtwebengine SDL3_ttf
 tesseract-langpack-por tesseract-langpack-jpn
