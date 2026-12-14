@@ -1,0 +1,19 @@
+--- a/client/SDL/SDL3/sdl_clip.cpp
++++ b/client/SDL/SDL3/sdl_clip.cpp
+@@ -381,9 +381,15 @@
+ 	}
+ 
+ 	{
++		/* ii shell patch: a compositor re-sends the selection on every focus change. Wiping
++		 * the file context here (as clearServerFormats() does) drops the local file list while
++		 * the server is still pulling a paste, which then fails mid-copy. The list is rebuilt
++		 * by cliprdr_file_context_update_client_data() whenever its content really changed. */
+ 		ClipboardLockGuard systemlock(_system);
+ 		std::scoped_lock lock(_lock);
+-		clearServerFormats();
++		_serverFormats.clear();
++		_cache_data.clear();
++		ClipboardEmpty(_system);
+ 	}
+ 
+ 	const std::string mime_html = s_mime_html;

@@ -145,6 +145,35 @@ curl -fsSL --retry 3 -o /usr/bin/czkawka_cli \
     "https://github.com/qarmin/czkawka/releases/download/${CZKAWKA_VER}/linux_czkawka_cli_x86_64"
 echo "${CZKAWKA_SHA}  /usr/bin/czkawka_cli" | sha256sum -c -
 chmod 755 /usr/bin/czkawka_cli
+# Upscaler: motor oficial do Upscayl (upscayl-bin) + os 7 modelos do app Upscayl
+UPSCAYL_BIN_VER=20251207-174704
+UPSCAYL_ZIP_SHA=a9fab3c770b62f2b7a35d8d6d61eb4e8b3aef79128b665c919d080b85a2292f2
+UPSCAYL_MODELS_REV=a00d55fee90e0f9435d5eaa86e76700df8199af8
+mkdir -p /usr/lib/upscayl/models
+curl -fsSL --retry 3 -o /tmp/upscayl.zip \
+    "https://github.com/upscayl/upscayl-ncnn/releases/download/${UPSCAYL_BIN_VER}/upscayl-bin-${UPSCAYL_BIN_VER}-linux.zip"
+echo "${UPSCAYL_ZIP_SHA}  /tmp/upscayl.zip" | sha256sum -c -
+python3 -m zipfile -e /tmp/upscayl.zip /tmp/upscayl
+install -m 755 "/tmp/upscayl/upscayl-bin-${UPSCAYL_BIN_VER}-linux/upscayl-bin" /usr/lib/upscayl/upscayl-bin
+install -m 644 "/tmp/upscayl/upscayl-bin-${UPSCAYL_BIN_VER}-linux/LICENSE" /usr/lib/upscayl/LICENSE
+rm -rf /tmp/upscayl /tmp/upscayl.zip
+while read -r sha name; do
+    curl -fsSL --retry 3 -o "/usr/lib/upscayl/models/$name" \
+        "https://raw.githubusercontent.com/upscayl/upscayl/${UPSCAYL_MODELS_REV}/resources/models/$name"
+    echo "$sha  /usr/lib/upscayl/models/$name" | sha256sum -c -
+done < "$CTX/build_files/upscayl-models.sha256"
+
+# Remote Desktop: freerdp-ii (compilado no estagio "freerdp" do Containerfile);
+# o pacote freerdp traz as bibliotecas de que ele precisa e o cliente do sistema
+# como reserva
+dnf5 -y install freerdp
+cp -a "$CTX/freerdp-out/usr/lib/freerdp-ii" /usr/lib/
+if ldd /usr/lib/freerdp-ii/bin/sdl-freerdp | grep "not found"; then
+    echo "ERRO: freerdp-ii sem bibliotecas"
+    exit 1
+fi
+/usr/lib/freerdp-ii/bin/sdl-freerdp /version
+
 # Busca de fotos: o venv (torch CUDA, ~6,5 GB) e criado na home no primeiro
 # login por ii-imgsearch-setup.service, com o Python 3.12 do Fedora
 dnf5 -y install python3.12

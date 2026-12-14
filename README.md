@@ -79,8 +79,8 @@ systemctl reboot
 ### 5. Trazer o /home
 - Crie o usuário `geazi` com **UID 1000**, o mesmo do Arch, para as permissões baterem.
 - Restaure o pc-backup ou o repo `ii-dotfiles`. No Fedora Atomic, a home fica em `/var/home/geazi` (`/home` é um link para lá).
-- Quickshell/ii, configs do Hyprland, serviços de usuário, `~/.local/opt` (freerdp-ii, upscayl) e scrolloverview vêm junto com o /home.
-- O `czkawka_cli` (Duplicate Finder) vem na imagem, em `/usr/bin`. O venv da busca de fotos (torch com CUDA, ~6,5 GB) não entra na imagem: o serviço de usuário `ii-imgsearch-setup` cria ele em `~/.local/share/imgsearch/venv` no primeiro login (Python 3.12 do Fedora) e tenta de novo a cada 10 min se faltar rede.
+- Quickshell/ii, configs do Hyprland, serviços de usuário, scrolloverview vem junto com o /home.
+- Vêm na imagem: `czkawka_cli` (Duplicate Finder) em `/usr/bin`; o motor do Upscayl e os 7 modelos em `/usr/lib/upscayl` (sha256 conferidos no build); o freerdp-ii (FreeRDP 3.34.2 com os patches do Remote Desktop, compilado no estágio `freerdp` do Containerfile) em `/usr/lib/freerdp-ii`. A shell usa a cópia de `~/.local/opt` se existir, senão a da imagem. O patch do viewport foi portado do 3.33.1 para o 3.34.2. O venv da busca de fotos (torch com CUDA, ~6,5 GB) não entra na imagem: o serviço de usuário `ii-imgsearch-setup` cria ele em `~/.local/share/imgsearch/venv` no primeiro login (Python 3.12 do Fedora) e tenta de novo a cada 10 min se faltar rede.
 
 ## Depois de instalado: o que muda no dia a dia
 

@@ -1,0 +1,271 @@
+--- a/client/SDL/SDL3/sdl_context.hpp
++++ b/client/SDL/SDL3/sdl_context.hpp
+@@ -186,6 +186,9 @@
+ 	 * Returns false if id is not a session window. */
+ 	[[nodiscard]] bool screenToRdp(SDL_WindowID id, const SDL_FPoint& pos, SDL_FPoint& rpos,
+ 	                               SDL_FPoint* delta = nullptr);
++	/* ii shell patch: the same, before the viewport offset */
++	[[nodiscard]] bool screenToRdpRaw(SDL_WindowID id, const SDL_FPoint& pos, SDL_FPoint& rpos,
++	                               SDL_FPoint* delta = nullptr);
+ 
+ 	/* Mouse input origin: top left of the bounding box of the monitor layout sent to the server. */
+ 	[[nodiscard]] SDL_Point inputOrigin() const;
+@@ -303,6 +306,20 @@
+ 	SDLSurfacePtr _primary;
+ 	SDL_FPoint _localScale{ 1.0f, 1.0f };
+ 
++	/* ii shell patch — viewport mode (II_RDP_VIEWPORT=1): the window can take any size while
++	 * the desktop keeps its own, unscaled: centred on black when the window is larger, panned
++	 * by resting the pointer on an edge when it is smaller. */
++	[[nodiscard]] bool viewportMode() const;
++	[[nodiscard]] bool viewportPan();
++	void viewportTick();
++	void viewportToDesktop(float& x, float& y) const;
++	SDL_Point _viewPan{ 0, 0 };     /* desktop pixel shown at the window's top left */
++	SDL_Point _viewOffset{ 0, 0 };  /* where the desktop is drawn inside the window */
++	SDL_FPoint _viewMouse{ -1.0f, -1.0f };
++	SDL_WindowID _viewWindow = 0;
++	Uint64 _viewZoneSince = 0;
++	bool _viewTicking = false;
++
+ 	sdlDispContext _disp;
+ 	sdlInput _input;
+ 	sdlClip _clip;
+--- a/client/SDL/SDL3/sdl_context.cpp
++++ b/client/SDL/SDL3/sdl_context.cpp
+@@ -1040,7 +1040,28 @@
+ 	std::unique_lock lock(_critical);
+ 	auto surface = _primary.get();
+ 
+-	if (useLocalScale())
++	if (viewportMode())
++	{
++		_viewPan.x = std::clamp(_viewPan.x, 0, std::max(0, gdi->width - size.w));
++		_viewPan.y = std::clamp(_viewPan.y, 0, std::max(0, gdi->height - size.h));
++		const SDL_Point offset{ (gdi->width < size.w) ? (size.w - gdi->width) / 2 : -_viewPan.x,
++			                    (gdi->height < size.h) ? (size.h - gdi->height) / 2
++			                                           : -_viewPan.y };
++		const bool moved = (offset.x != _viewOffset.x) || (offset.y != _viewOffset.y);
++		_viewOffset = offset;
++		_localScale = { 1.0f, 1.0f };
++		if (moved || rects.empty())
++		{
++			/* the black around the desktop, then all of it at its new place */
++			if (!window.fill())
++				return false;
++			if (!window.drawRects(surface, offset, {}))
++				return false;
++		}
++		else if (!window.drawRects(surface, offset, rects))
++			return false;
++	}
++	else if (useLocalScale())
+ 	{
+ 		window.setOffsetX(0);
+ 		window.setOffsetY(0);
+@@ -1319,7 +1340,12 @@
+ 		return true;
+ 
+ 	const auto id = SDL_GetWindowID(window);
+-	const auto spos = pixelToScreen(id, pos);
++	auto spos = pixelToScreen(id, pos);
++	if (viewportMode())
++	{
++		spos.x += static_cast<float>(_viewOffset.x);
++		spos.y += static_cast<float>(_viewOffset.y);
++	}
+ 	SDL_WarpMouseInWindow(window, spos.x, spos.y);
+ 	return true;
+ }
+@@ -1353,8 +1379,19 @@
+ 	}
+ 	SDL_FPoint pos{};
+ 	SDL_FPoint delta{ ev.xrel, ev.yrel };
+-	if (!screenToRdp(ev.windowID, { ev.x, ev.y }, pos, &delta))
++	if (!screenToRdpRaw(ev.windowID, { ev.x, ev.y }, pos, &delta))
+ 		return true; /* Event for an untracked window (e.g. closed dialog) */
++	if (viewportMode())
++	{
++		_viewWindow = ev.windowID;
++		_viewMouse = pos;
++		if (viewportPan())
++		{
++			if (auto w = getWindowForId(ev.windowID))
++				std::ignore = drawToWindow(*w);
++		}
++	}
++	viewportToDesktop(pos.x, pos.y);
+ 	copy.motion.x = pos.x;
+ 	copy.motion.y = pos.y;
+ 	copy.motion.xrel = delta.x;
+@@ -1468,6 +1505,10 @@
+ 
+ 	switch (ev.type)
+ 	{
++		case SDL_EVENT_WINDOW_MOUSE_LEAVE:
++			_viewMouse = { -1.0f, -1.0f };
++			_viewZoneSince = 0;
++			break;
+ 		case SDL_EVENT_WINDOW_MOUSE_ENTER:
+ 			return restoreCursor();
+ 		case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+@@ -1698,6 +1739,15 @@
+ bool SdlContext::screenToRdp(SDL_WindowID id, const SDL_FPoint& pos, SDL_FPoint& rpos,
+                              SDL_FPoint* delta)
+ {
++	if (!screenToRdpRaw(id, pos, rpos, delta))
++		return false;
++	viewportToDesktop(rpos.x, rpos.y);
++	return true;
++}
++
++bool SdlContext::screenToRdpRaw(SDL_WindowID id, const SDL_FPoint& pos, SDL_FPoint& rpos,
++                                SDL_FPoint* delta)
++{
+ 	const auto origin = inputOrigin();
+ 	std::optional<size_t> source;
+ 	const auto windows = inputWindows(id, origin, source);
+@@ -1968,8 +2018,121 @@
+ 	return horizontal ? _wheelX : _wheelY;
+ }
+ 
++bool SdlContext::viewportMode() const
++{
++	static const bool wanted = []() {
++		const char* v = SDL_getenv("II_RDP_VIEWPORT");
++		return v && (v[0] == '1');
++	}();
++	if (!wanted || !context() || !context()->settings)
++		return false;
++	const auto settings = context()->settings;
++	return !freerdp_settings_get_bool(settings, FreeRDP_SmartSizing) &&
++	       !freerdp_settings_get_bool(settings, FreeRDP_DynamicResolutionUpdate) &&
++	       !freerdp_settings_get_bool(settings, FreeRDP_Fullscreen) &&
++	       !freerdp_settings_get_bool(settings, FreeRDP_UseMultimon) &&
++	       !freerdp_settings_get_bool(settings, FreeRDP_RemoteApplicationMode);
++}
++
++void SdlContext::viewportToDesktop(float& x, float& y) const
++{
++	if (!viewportMode())
++		return;
++	auto gdi = context()->gdi;
++	x -= static_cast<float>(_viewOffset.x);
++	y -= static_cast<float>(_viewOffset.y);
++	if (gdi)
++	{
++		/* a click on the black around the desktop lands on its nearest edge */
++		x = std::clamp(x, 0.0f, static_cast<float>(std::max(0, gdi->width - 1)));
++		y = std::clamp(y, 0.0f, static_cast<float>(std::max(0, gdi->height - 1)));
++	}
++}
++
++/* Pans while the pointer rests on an edge the desktop continues behind. A pointer merely
++ * crossing the edge on its way to another window must not move anything, hence the dwell. */
++bool SdlContext::viewportPan()
++{
++	constexpr float zone = 28.0f;
++	constexpr Uint64 dwellMs = 220;
++	constexpr float maxStep = 44.0f;
++
++	auto window = getWindowForId(_viewWindow);
++	auto gdi = context()->gdi;
++	if (!window || !gdi || (_viewMouse.x < 0.0f))
++	{
++		_viewZoneSince = 0;
++		return false;
++	}
++	const auto size = window->rect();
++	const auto w = static_cast<float>(size.w);
++	const auto h = static_cast<float>(size.h);
++	const int maxX = std::max(0, gdi->width - size.w);
++	const int maxY = std::max(0, gdi->height - size.h);
++
++	const auto pull = [&](float pos, float len, int pan, int max) -> float {
++		if (max <= 0)
++			return 0.0f;
++		if ((pos < zone) && (pan > 0))
++			return -(zone - std::max(0.0f, pos)) / zone;
++		if ((pos > len - zone) && (pan < max))
++			return (std::min(len, pos) - (len - zone)) / zone;
++		return 0.0f;
++	};
++	const float px = pull(_viewMouse.x, w, _viewPan.x, maxX);
++	const float py = pull(_viewMouse.y, h, _viewPan.y, maxY);
++	if ((px == 0.0f) && (py == 0.0f))
++	{
++		_viewZoneSince = 0;
++		return false;
++	}
++
++	const Uint64 now = SDL_GetTicks();
++	if (_viewZoneSince == 0)
++		_viewZoneSince = now;
++	if (!_viewTicking)
++	{
++		_viewTicking = true;
++		std::ignore = sdl_push_update_after(16);
++	}
++	if (now - _viewZoneSince < dwellMs)
++		return false;
++
++	const auto step = [&](float p) {
++		if (p == 0.0f)
++			return 0;
++		const int s = static_cast<int>(std::lround(p * maxStep));
++		return (s == 0) ? ((p < 0.0f) ? -1 : 1) : s;
++	};
++	const SDL_Point before = _viewPan;
++	_viewPan.x = std::clamp(_viewPan.x + step(px), 0, maxX);
++	_viewPan.y = std::clamp(_viewPan.y + step(py), 0, maxY);
++	return (before.x != _viewPan.x) || (before.y != _viewPan.y);
++}
++
++/* The pointer is not moving but the desktop under it is: keep panning, and tell the server
++ * where the pointer now is. */
++void SdlContext::viewportTick()
++{
++	if (!viewportMode())
++		return;
++	if (!viewportPan())
++		return;
++	auto window = getWindowForId(_viewWindow);
++	if (!window)
++		return;
++	std::ignore = drawToWindow(*window);
++	float x = _viewMouse.x;
++	float y = _viewMouse.y;
++	viewportToDesktop(x, y);
++	std::ignore = freerdp_client_send_button_event(common(), FALSE, PTR_FLAGS_MOVE,
++	                                               static_cast<INT32>(x), static_cast<INT32>(y));
++}
++
+ bool SdlContext::resizeToScale(SdlWindow* window)
+ {
++	if (viewportMode())
++		return true;
+ 	if (freerdp_settings_get_bool(context()->settings, FreeRDP_SmartSizing))
+ 		return true;
+ 	if (!useLocalScale())
+@@ -1993,6 +2156,12 @@
+ 
+ bool SdlContext::drawToWindows(const std::vector<SDL_Rect>& rects)
+ {
++	if (_viewTicking)
++	{
++		_viewTicking = false;
++		viewportTick();
++	}
++
+ 	/* RAIL damage is per-window (_gfxDamage), not in the rects queue: repaint every tick. */
+ 	if (_rail.enabled())
+ 	{
+@@ -2297,7 +2466,7 @@
+ 	const auto settings = context()->settings;
+ 	const bool dyn = freerdp_settings_get_bool(settings, FreeRDP_DynamicResolutionUpdate);
+ 	const bool smart = freerdp_settings_get_bool(settings, FreeRDP_SmartSizing);
+-	bool use = (dyn && enable) || smart;
++	bool use = (dyn && enable) || smart || viewportMode();
+ 
+ 	for (const auto& window : _windows)
+ 	{
