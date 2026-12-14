@@ -142,6 +142,25 @@ cp -a "$CTX/system_files/." /
 
 # ---------------------------------------------------------------- tela de login
 if rpm -q plasma-login-manager >/dev/null 2>&1; then
+    # O greeter importa modulos QML do plasma-workspace, mas o RPM do Fedora
+    # nao o exige: sem eles a tela de login fica preta (visto em 2026-12-14).
+    # Instala pelos caminhos dos modulos e falha o build se algum faltar.
+    QML=/usr/lib64/qt6/qml
+    GREETER_QML="org/kde/plasma/workspace/loginlockscreen
+org/kde/plasma/workspace/keyboardlayout
+org/kde/plasma/private/keyboardindicator
+org/kde/breeze/components
+org/kde/milou"
+    dnf5 -y install plasma-workspace plasma-milou
+    for m in $GREETER_QML; do
+        [ -e "$QML/$m/qmldir" ] || dnf5 -y install "$QML/$m/qmldir" || true
+    done
+    for m in $GREETER_QML; do
+        if [ ! -e "$QML/$m/qmldir" ]; then
+            echo "ERRO: modulo QML do greeter ausente: $m (tela de login ficaria preta)"
+            exit 1
+        fi
+    done
     systemctl enable plasmalogin.service
     systemctl enable ii-login-theme.path
 else
