@@ -137,6 +137,18 @@ for d in /opt/*; do
 done
 rmdir /opt && ln -s var/opt /opt
 
+# ---------------------------------------------------------------- Duplicate Finder e busca de fotos
+# czkawka_cli: binario oficial do release (o Duplicate Finder da shell usa ele)
+CZKAWKA_VER=12.0.2
+CZKAWKA_SHA=61e7e8ac3f42338957ddc0739df653b9df6ff2958cab3b4cce14663b39c40843
+curl -fsSL --retry 3 -o /usr/bin/czkawka_cli \
+    "https://github.com/qarmin/czkawka/releases/download/${CZKAWKA_VER}/linux_czkawka_cli_x86_64"
+echo "${CZKAWKA_SHA}  /usr/bin/czkawka_cli" | sha256sum -c -
+chmod 755 /usr/bin/czkawka_cli
+# Busca de fotos: o venv (torch CUDA, ~6,5 GB) e criado na home no primeiro
+# login por ii-imgsearch-setup.service, com o Python 3.12 do Fedora
+dnf5 -y install python3.12
+
 # ---------------------------------------------------------------- arquivos de sistema
 cp -a "$CTX/system_files/." /
 
@@ -185,6 +197,7 @@ for unit in \
     ii-flatpak-install.service; do
     systemctl enable "$unit" || echo "AVISO: $unit nao existe na imagem"
 done
+systemctl --global enable ii-imgsearch-setup.service
 
 # Hyprland: a config Lua do shell precisa da versao nova
 echo "=== Versoes chave:"

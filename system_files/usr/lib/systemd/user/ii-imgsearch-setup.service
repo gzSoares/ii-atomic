@@ -1,0 +1,16 @@
+[Unit]
+Description=Cria o venv da busca de fotos (uma vez)
+ConditionPathExists=!%h/.local/share/imgsearch/venv/bin/python
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/ii-imgsearch-setup
+Nice=19
+IOSchedulingClass=idle
+# sem rede no primeiro login: tenta de novo
+Restart=on-failure
+RestartSec=10min
+TimeoutStartSec=2h
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,26 @@
+#!/usr/bin/bash
+# Cria o venv da busca de fotos do Spotlight (~/.local/share/imgsearch/venv):
+# torch com CUDA + transformers, ~6,5 GB. Fica fora da imagem para nao pesar
+# em cada atualizacao; roda uma vez, no primeiro login (ii-imgsearch-setup.service).
+# Python 3.12 do Fedora (python3.12): o mesmo do Arch, com rodas do torch garantidas.
+set -euo pipefail
+DEST="$HOME/.local/share/imgsearch/venv"
+[ -x "$DEST/bin/python" ] && exit 0
+TMP="$DEST.partial"
+rm -rf "$TMP"
+mkdir -p "$(dirname "$DEST")"
+uv venv --relocatable --python /usr/bin/python3.12 "$TMP"
+uv pip install --python "$TMP/bin/python" \
+    --index-url https://download.pytorch.org/whl/cu126 \
+    --extra-index-url https://pypi.org/simple \
+    --index-strategy unsafe-best-match \
+    torch transformers watchdog pillow pillow-heif numpy sentencepiece protobuf safetensors
+"$TMP/bin/python" -c 'import torch, transformers, watchdog, PIL, pillow_heif'
+mv "$TMP" "$DEST"
+SCRIPT="$HOME/.config/quickshell/ii/scripts/imgsearch/imgsearch.py"
+# so sobe o daemon agora se ja houver sessao grafica (senao o execs.lua sobe no login)
+if [ -f "$SCRIPT" ] && systemctl --user show-environment | grep -q "^WAYLAND_DISPLAY="; then
+    systemd-run --user --unit=ii-imgsearch-daemon --collect "$DEST/bin/python" "$SCRIPT" daemon || true
+fi
+command -v notify-send >/dev/null && notify-send -a "Spotlight" "Busca de fotos pronta" \
+    "Use /images ou Ctrl+6 no Spotlight. A primeira busca baixa os modelos." || true

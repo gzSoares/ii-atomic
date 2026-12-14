@@ -79,7 +79,8 @@ systemctl reboot
 ### 5. Trazer o /home
 - Crie o usuário `geazi` com **UID 1000**, o mesmo do Arch, para as permissões baterem.
 - Restaure o pc-backup ou o repo `ii-dotfiles`. No Fedora Atomic, a home fica em `/var/home/geazi` (`/home` é um link para lá).
-- Quickshell/ii, configs do Hyprland, serviços de usuário, `~/.local/opt` (freerdp-ii, czkawka, upscayl) e scrolloverview vêm junto com o /home.
+- Quickshell/ii, configs do Hyprland, serviços de usuário, `~/.local/opt` (freerdp-ii, upscayl) e scrolloverview vêm junto com o /home.
+- O `czkawka_cli` (Duplicate Finder) vem na imagem, em `/usr/bin`. O venv da busca de fotos (torch com CUDA, ~6,5 GB) não entra na imagem: o serviço de usuário `ii-imgsearch-setup` cria ele em `~/.local/share/imgsearch/venv` no primeiro login (Python 3.12 do Fedora) e tenta de novo a cada 10 min se faltar rede.
 
 ## Depois de instalado: o que muda no dia a dia
 
