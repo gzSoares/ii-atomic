@@ -1,0 +1,8 @@
+#!/usr/bin/bash
+# Instala o Spotify como Flatpak de USUARIO (uma vez). No Flatpak de sistema os
+# arquivos sao do root e o Spicetify nao consegue aplicar o tema ii-shell; no de
+# usuario, o spicetify-reapply.path da shell aplica sozinho.
+set -euo pipefail
+flatpak info --user com.spotify.Client >/dev/null 2>&1 && exit 0
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --user -y --noninteractive flathub com.spotify.Client

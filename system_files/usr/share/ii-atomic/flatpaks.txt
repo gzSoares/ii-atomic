@@ -10,5 +10,6 @@ org.fedoraproject.MediaWriter
 org.ladybird.Ladybird
 org.telegram.desktop
 # Substitutos de pacotes do Arch/AUR sem RPM
-com.spotify.Client
 org.localsend.localsend_app
+# com.spotify.Client fica fora: vai como Flatpak de USUARIO (ii-spotify-setup),
+# para o Spicetify poder alterar os arquivos dele

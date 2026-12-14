@@ -1,0 +1,15 @@
+[Unit]
+Description=Instala o Spotify como Flatpak de usuario (uma vez)
+ConditionPathExists=!%h/.local/share/flatpak/app/com.spotify.Client
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/ii-spotify-setup
+Nice=10
+# sem rede no primeiro login: tenta de novo
+Restart=on-failure
+RestartSec=10min
+TimeoutStartSec=1h
+
+[Install]
+WantedBy=default.target
