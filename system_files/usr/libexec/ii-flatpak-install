@@ -4,13 +4,18 @@
 set -uo pipefail
 LIST=/usr/share/ii-atomic/flatpaks.txt
 flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-installed=$(flatpak list --system --app --columns=application)
+# apps e runtimes: as extensoes de tema (org.gtk.Gtk3theme.*) sao runtimes
+installed=$(flatpak list --system --columns=application)
 missing=()
 while read -r app; do
     app=${app%%#*}; app=${app//[[:space:]]/}
     [ -n "$app" ] || continue
     grep -qxF "$app" <<<"$installed" || missing+=("$app")
 done < "$LIST"
+# Tema escuro nos Flatpaks (igual ao Arch): leem as cores GTK geradas pela shell
+# e o kdeglobals; GTK_THEME de fora nao entra
+flatpak override --system --filesystem=xdg-config/gtk-3.0:ro --filesystem=xdg-config/gtk-4.0:ro \
+    --filesystem=xdg-config/kdeglobals:ro --filesystem=xdg-data/icons:ro --unset-env=GTK_THEME
 [ ${#missing[@]} -eq 0 ] && exit 0
 echo "Instalando: ${missing[*]}"
 flatpak install --system -y --noninteractive flathub "${missing[@]}"

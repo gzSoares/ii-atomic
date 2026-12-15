@@ -8,6 +8,9 @@ geoclue2 brightnessctl ddcutil
 bc coreutils cliphist cmake curl wget2 ripgrep jq xdg-utils rsync yq
 # cursor e temas
 bibata-cursor-theme adw-gtk3-theme breeze-cursor-theme breeze-icon-theme kf6-breeze-icons
+# Qt escuro: tema de plataforma "kde" (QT_QPA_PLATFORMTHEME=kde le o esquema de cores
+# do kdeglobals) e o estilo/esquemas Breeze; sem eles os apps Qt ficavam claros
+plasma-integration plasma-breeze
 breeze-plus-icon-theme darkly eza fish fontconfig kitty starship
 florian-karsten-space-grotesk-fonts jetbrains-mono-nerd-fonts
 google-material-symbols-vf-rounded-fonts material-icons-fonts readex-pro-fonts-all

@@ -227,6 +227,12 @@ dnf5 -y install python3.12
 
 # ---------------------------------------------------------------- arquivos de sistema
 cp -a "$CTX/system_files/." /
+# padroes do dconf (tema escuro, etc/dconf/db/distro.d/50-ii-theme)
+dconf update
+# o tema escuro precisa existir de verdade, senao os apps GTK3 caem no Adwaita claro
+for t in /usr/share/themes/adw-gtk3-dark/gtk-3.0 /usr/lib64/qt6/plugins/platformthemes/KDEPlasmaPlatformTheme6.so; do
+    [ -e "$t" ] || { echo "ERRO: tema ausente: $t"; exit 1; }
+done
 
 # ---------------------------------------------------------------- tela de login
 if rpm -q plasma-login-manager >/dev/null 2>&1; then

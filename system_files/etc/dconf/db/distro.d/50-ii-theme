@@ -1,0 +1,8 @@
+# Padroes do ii-atomic: tema escuro desde o primeiro login.
+# O Fedora vem com gtk-theme 'Adwaita' e color-scheme 'default': os apps GTK3
+# ficavam claros. A shell (switchwall.sh) troca adw-gtk3 <-> adw-gtk3-dark junto
+# com o modo claro/escuro; a escolha do usuario (dconf da home) continua valendo.
+[org/gnome/desktop/interface]
+gtk-theme='adw-gtk3-dark'
+color-scheme='prefer-dark'
+cursor-theme='Bibata-Modern-Classic'
