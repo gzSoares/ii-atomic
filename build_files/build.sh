@@ -174,42 +174,6 @@ tar xzf /tmp/spicetify.tgz -C /usr/lib/spicetify
 rm -f /tmp/spicetify.tgz
 ln -sf ../lib/spicetify/spicetify /usr/bin/spicetify
 
-# Go Live (compartilhar tela): AppImage oficial extraido, para rodar sem FUSE
-GOLIVE_VER=1.1.10
-GOLIVE_SHA=096256784a37c25a96ac176f0d4e112c2a44a9a1dc62f753905a545982ea8dbb
-curl -fsSL --retry 3 -o /tmp/Go-Live.AppImage \
-    "https://github.com/Nem-Tudo/group-sharescreen/releases/download/v${GOLIVE_VER}/Go-Live-${GOLIVE_VER}.AppImage"
-echo "${GOLIVE_SHA}  /tmp/Go-Live.AppImage" | sha256sum -c -
-chmod +x /tmp/Go-Live.AppImage
-(cd /tmp && ./Go-Live.AppImage --appimage-extract >/dev/null)
-rm -rf /usr/lib/go-live
-mv /tmp/squashfs-root /usr/lib/go-live
-rm -f /tmp/Go-Live.AppImage
-chmod -R a+rX /usr/lib/go-live
-install -Dm644 /usr/lib/go-live/sharescreen.png /usr/share/icons/hicolor/512x512/apps/go-live.png
-cat > /usr/share/applications/go-live.desktop <<'DESKTOP'
-[Desktop Entry]
-Type=Application
-Name=Go Live
-Comment=Go Live — compartilhe sua tela com quem estiver na mesma sala.
-Exec=/usr/bin/go-live --no-sandbox %U
-Icon=go-live
-Terminal=false
-StartupWMClass=sharescreen
-MimeType=x-scheme-handler/golive;
-Categories=Network;
-DESKTOP
-# o AppRun so acha a pasta sozinho dentro do AppImage: o lancador informa
-cat > /usr/bin/go-live <<'LAUNCHER'
-#!/usr/bin/bash
-APPDIR=/usr/lib/go-live exec /usr/lib/go-live/AppRun "$@"
-LAUNCHER
-chmod 755 /usr/bin/go-live
-if LD_LIBRARY_PATH=/usr/lib/go-live/usr/lib ldd /usr/lib/go-live/sharescreen | grep "not found"; then
-    echo "ERRO: Go Live sem bibliotecas"
-    exit 1
-fi
-
 # Remote Desktop: freerdp-ii (compilado no estagio "freerdp" do Containerfile);
 # o pacote freerdp traz as bibliotecas de que ele precisa e o cliente do sistema
 # como reserva
