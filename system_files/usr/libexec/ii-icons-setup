@@ -22,4 +22,17 @@ fi
 # pastas na cor do tema atual (o mesmo hook que o matugen chama)
 hook="${XDG_CONFIG_HOME:-$HOME/.config}/matugen/post-hook-scripts/recolor_folders.py"
 [ -f "$hook" ] && python3 "$hook" || echo "AVISO: recolor_folders.py ausente ou falhou (roda na proxima troca de wallpaper)"
-gsettings set org.gnome.desktop.interface icon-theme MacOS-Like-Light 2>/dev/null || true
+theme=MacOS-Like-Light
+gsettings set org.gnome.desktop.interface icon-theme "$theme" 2>/dev/null || true
+# Dolphin, Files e apps Qt (plasma-integration) leem o tema do kdeglobals
+kwriteconfig6 --file kdeglobals --group Icons --key Theme "$theme" 2>/dev/null || true
+# GTK le o settings.ini antes do gsettings em alguns apps
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+for ini in "$cfg/gtk-3.0/settings.ini" "$cfg/gtk-4.0/settings.ini"; do
+    [ -f "$ini" ] || continue
+    if grep -q '^gtk-icon-theme-name=' "$ini"; then
+        sed -i "s/^gtk-icon-theme-name=.*/gtk-icon-theme-name=$theme/" "$ini"
+    else
+        sed -i "/^\[Settings\]/a gtk-icon-theme-name=$theme" "$ini"
+    fi
+done
