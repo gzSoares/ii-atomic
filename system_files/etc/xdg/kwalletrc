@@ -1,0 +1,12 @@
+# Nothing here keeps secrets in KWallet: the shell, browsers and apps use
+# gnome-keyring (started by the Hyprland config), as on the Arch install.
+# Left enabled, signond (KAccounts, signon-kwallet-extension) asks for the
+# default wallet at every login, and with no wallet yet kwalletd6 opens the
+# "new wallet" wizard on every boot. A ~/.config/kwalletrc with its own
+# [Wallet] Enabled still wins over this file.
+[Wallet]
+Enabled=false
+First Use=false
+
+[org.freedesktop.secrets]
+apiEnabled=false
