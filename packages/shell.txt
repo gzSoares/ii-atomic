@@ -26,6 +26,8 @@ xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-kde xdg-desktop-por
 # python
 clang uv gtk4-devel libadwaita-devel libsoup3-devel libportal-gtk4 gobject-introspection-devel
 python3 python3-devel
+# tema de icones MacOS-Like (montado na home por ii-icons-setup)
+python3-pillow librsvg2-tools
 # quickshell (COPR errornointernet/quickshell, compilado contra o Qt do Fedora)
 quickshell-git
 # dependencias do quickshell

@@ -1,0 +1,16 @@
+[Unit]
+Description=Instala o tema de icones MacOS-Like na home (uma vez)
+ConditionPathExists=!%h/.local/share/icons/MacOS-Like-Light/index.theme
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/ii-icons-setup
+Nice=10
+# sem rede no primeiro login: tenta de novo
+Restart=on-failure
+RestartSec=10min
+TimeoutStartSec=1h
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,25 @@
+#!/usr/bin/bash
+# Tema de icones MacOS-Like (Files, Dolphin, GTK) na HOME, como no Arch.
+# Nao vai na imagem porque o recolor_folders.py do matugen (dotfiles) pinta as
+# pastas no proprio tema, em ~/.local/share/icons, a cada troca de wallpaper.
+# O instalador do projeto monta o tema com python3-pillow + rsvg-convert, que
+# ja vem na imagem (sem pacote faltando ele nao pede sudo).
+set -euo pipefail
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+if [ ! -f "$data/icons/MacOS-Like-Light/index.theme" ]; then
+    if [ -x "$data/macos-like/install.sh" ]; then
+        # copia ja instalada (ex.: home vinda do Arch): so atualiza e monta
+        bash "$data/macos-like/install.sh" install --yes --no-apply </dev/null
+    else
+        tmp=$(mktemp)
+        trap 'rm -f "$tmp"' EXIT
+        curl -fsSL https://raw.githubusercontent.com/Scrimas/MacOS-Like/main/install.sh -o "$tmp"
+        bash "$tmp" install --yes --no-apply </dev/null
+    fi
+fi
+[ -f "$data/icons/MacOS-Like-Light/index.theme" ] || { echo "MacOS-Like nao foi montado"; exit 1; }
+
+# pastas na cor do tema atual (o mesmo hook que o matugen chama)
+hook="${XDG_CONFIG_HOME:-$HOME/.config}/matugen/post-hook-scripts/recolor_folders.py"
+[ -f "$hook" ] && python3 "$hook" || echo "AVISO: recolor_folders.py ausente ou falhou (roda na proxima troca de wallpaper)"
+gsettings set org.gnome.desktop.interface icon-theme MacOS-Like-Light 2>/dev/null || true

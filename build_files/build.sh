@@ -243,7 +243,7 @@ for unit in \
     ii-flatpak-install.service; do
     systemctl enable "$unit" || echo "AVISO: $unit nao existe na imagem"
 done
-systemctl --global enable ii-imgsearch-setup.service ii-spotify-setup.service
+systemctl --global enable ii-imgsearch-setup.service ii-spotify-setup.service ii-icons-setup.service
 
 # Hyprland: a config Lua do shell precisa da versao nova
 echo "=== Versoes chave:"
