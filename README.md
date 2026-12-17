@@ -107,10 +107,8 @@ systemctl reboot
 | Arch | Alternativa |
 |---|---|
 | `paru`, `yay` | Não fazem sentido aqui: use o distrobox com Arch |
-| `droidcam` | Flatpak ou distrobox (o microfone já estava desligado) |
 | `gamescope-session-steam-git` | Steam via Flatpak + `gamescope` (já na imagem) |
 | `brave-origin-bin` | `com.brave.Browser` (Flatpak), se ainda usar |
 | `spotify-launcher` | `com.spotify.Client` (Flatpak, já na lista) |
-| `localsend-bin` | `org.localsend.localsend_app` (Flatpak, já na lista) |
 | `qmltermwidget`, `python-curl_cffi`, `python-pyaxmlparser`, `python-pyclip` | `pip`/`uv` no venv da shell, ou adicionar ao build |
 | `illogical-impulse-*` | Desmembrados em `packages/shell.txt` |

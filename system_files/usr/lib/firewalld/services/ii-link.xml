@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<service>
+  <short>ii Link</short>
+  <description>Celular ligado ao PC (iilinkd.py): conexao TLS e descoberta.</description>
+  <port protocol="tcp" port="47110"/>
+  <port protocol="udp" port="47111"/>
+</service>

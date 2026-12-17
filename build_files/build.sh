@@ -64,7 +64,7 @@ if [ "$BASE_KERNEL" != "$KERNEL_VERSION" ]; then
 fi
 dnf5 versionlock add kernel kernel-core kernel-modules kernel-modules-core kernel-modules-extra
 
-# Camera virtual (OBS, DroidCam): programa + modulo pre-compilado
+# Camera virtual (OBS, celular pelo ii Link): programa + modulo pre-compilado
 dnf5 -y install "$CTX"/akmods/common/v4l2loopback-*.rpm \
     "$CTX"/akmods/kmods/kmod-v4l2loopback-"$KERNEL_VERSION"-*.rpm
 
@@ -227,6 +227,9 @@ else
     systemctl enable sddm.service
 fi
 
+# ii Link (celular <-> PC): portas no firewall da zona padrao
+firewall-offline-cmd --add-service=ii-link
+
 # ---------------------------------------------------------------- servicos
 for unit in \
     bluetooth.service \
@@ -236,7 +239,6 @@ for unit in \
     firewalld.service \
     sshd.service \
     podman.socket \
-    waydroid-container.service \
     igpu-min-freq.service \
     rapl-guard.service \
     touchpad-rebind.service \
@@ -273,5 +275,4 @@ d /var/lib/lxc 0755 root root - -
 d /var/lib/lxcfs 0755 root root - -
 d /var/lib/power-profiles-daemon 0755 root root - -
 d /var/lib/samba/drivers 0775 root printadmin - -
-d /var/lib/waydroid 0755 root root - -
 EOF

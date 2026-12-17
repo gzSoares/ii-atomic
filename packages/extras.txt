@@ -7,9 +7,9 @@ mesa-vulkan-drivers vulkan-tools mesa-demos zram-generator nss-mdns wsdd
 scx-scheds fuse-sshfs samba gvfs gvfs-smb rclone android-tools
 # containers e VMs (nvidia-container-toolkit ja vem com o driver)
 podman podman-compose podman-docker buildah distrobox
-qemu-kvm qemu-ui-sdl edk2-ovmf swtpm spice-vdagent waydroid
+qemu-kvm qemu-ui-sdl edk2-ovmf swtpm spice-vdagent
 # KDE / contas / integracao
-kde-connect ark spectacle kde-gtk-config kdegraphics-thumbnailers ffmpegthumbs
+ark spectacle kde-gtk-config kdegraphics-thumbnailers ffmpegthumbs
 ffmpegthumbnailer kf6-kimageformats kquickimageeditor-qt6 kf6-purpose
 kaccounts-integration-qt6 kaccounts-providers signon-kwallet-extension
 gnome-online-accounts evolution-data-server qt6ct network-manager-applet
@@ -24,7 +24,7 @@ btop fastfetch fd-find git gh less nano zip unzip mkcert cmatrix
 python3-pip pipx python3-pyside6 python3-secretstorage python3-tkinter
 qt6-qtwebchannel qt6-qtwebengine SDL3_ttf
 tesseract-langpack-por tesseract-langpack-jpn
-java-latest-openjdk scrcpy firefox
+java-latest-openjdk firefox
 # fontes
 google-noto-sans-fonts google-noto-serif-fonts google-noto-sans-cjk-fonts
 google-noto-color-emoji-fonts dejavu-sans-fonts liberation-fonts

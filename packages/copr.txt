@@ -9,4 +9,3 @@ atim/starship
 errornointernet/quickshell
 # Extras deste sistema
 bieszczaders/kernel-cachyos-addons
-zeno/scrcpy

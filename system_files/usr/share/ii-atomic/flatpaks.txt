@@ -9,8 +9,6 @@ im.riot.Riot
 org.fedoraproject.MediaWriter
 org.ladybird.Ladybird
 org.telegram.desktop
-# Substitutos de pacotes do Arch/AUR sem RPM
-org.localsend.localsend_app
 # com.spotify.Client fica fora: vai como Flatpak de USUARIO (ii-spotify-setup),
 # para o Spicetify poder alterar os arquivos dele
 # Tema GTK3 escuro dentro dos Flatpaks (extensoes; a shell usa adw-gtk3/adw-gtk3-dark)
