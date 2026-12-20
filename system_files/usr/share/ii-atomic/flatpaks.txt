@@ -1,6 +1,7 @@
 ai.storyteller.gridcraft
 ai.storyteller.pdfcraft
 ai.storyteller.wordcraft
+com.anydesk.Anydesk
 com.dec05eba.gpu_screen_recorder
 com.discordapp.Discord
 com.obsproject.Studio
