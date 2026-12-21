@@ -257,13 +257,27 @@ rpm -q hyprland quickshell-git qt6-qtbase kernel
 for repo in $(pkgs copr.txt); do dnf5 -y copr disable "$repo"; done
 sed -i 's/^enabled=1/enabled=0/' /etc/yum.repos.d/{vscodium,vivaldi,google-chrome}.repo
 # initramfs novo: inclui o driver NVIDIA (o nvidia-install.sh forca o
-# carregamento cedo) e os ajustes de modprobe deste repositorio
-KVER=$(ls /usr/lib/modules | head -1)
+# carregamento cedo) e os ajustes de modprobe deste repositorio.
+# O kernel vem do RPM instalado, nao de `ls /usr/lib/modules`: quando o kernel
+# da base e trocado, a remocao deixa a pasta do antigo para tras, e o
+# initramfs ia para ela (kernel novo sem initramfs = kernel panic no boot).
+KVER=$(rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel-core | tail -1)
+[ -f "/usr/lib/modules/$KVER/vmlinuz" ] || { echo "ERRO: sem vmlinuz para $KVER"; exit 1; }
+for d in /usr/lib/modules/*/; do
+    k=$(basename "$d")
+    if [ "$k" != "$KVER" ]; then
+        echo "=== Removendo sobra de outro kernel: /usr/lib/modules/$k"
+        rm -rf "/usr/lib/modules/$k"
+    fi
+done
 depmod -a "$KVER"
 export DRACUT_NO_XATTR=1
 dracut --no-hostonly --kver "$KVER" --reproducible --zstd -v --add ostree \
     -f "/usr/lib/modules/$KVER/initramfs.img"
 chmod 0600 "/usr/lib/modules/$KVER/initramfs.img"
+# Trava: um so kernel na imagem, com vmlinuz e initramfs
+[ "$(ls /usr/lib/modules | wc -l)" = 1 ] && [ -s "/usr/lib/modules/$KVER/initramfs.img" ] \
+    || { echo "ERRO: /usr/lib/modules inconsistente"; ls -la /usr/lib/modules/*; exit 1; }
 
 dnf5 clean all
 rm -rf /tmp/* /var/log/dnf5* /var/lib/dnf
