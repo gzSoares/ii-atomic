@@ -1,9 +1,9 @@
 # Repositorios COPR ativados durante o build (desligados no fim da imagem).
-# Os 5 primeiros sao os mesmos que o end4 usa no instalador para Fedora.
+# Os 4 primeiros sao os mesmos que o end4 usa no instalador para Fedora.
+# (eza vem do repositorio oficial do Fedora: o COPR alternateved/eza nao tem fedora-45)
 ririko66z/dots-hyprland
 sdegler/hyprland
 deltacopy/darkly
-alternateved/eza
 atim/starship
 # Quickshell sempre compilado contra o Qt atual do Fedora
 errornointernet/quickshell
