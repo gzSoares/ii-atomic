@@ -1,32 +1,50 @@
 #!/bin/sh
 # Religa o touchpad I2C-HID quando o probe falha no boot.
-# Falhas possiveis: descritor HID nao lido (i2c sem driver) ou descritor de
-# relatorio corrompido (i2c ligado, mas hid-multitouch nao assume o dispositivo).
+# Falhas possiveis:
+#  1) descritor HID nao lido: o i2c fica sem driver. O kernel ja desistiu, entao
+#     religa na hora (2026-12-23; antes esperava 8 s sempre).
+#  2) descritor de relatorio corrompido: i2c ligado, mas o hid-multitouch nao
+#     assume. Num boot bom ele leva ate ~1,3 s, entao aqui espera 4 s.
 # So considera recuperado quando o hid-multitouch esta ligado.
 DEV=i2c-PNP0C50:01
-DRV=/sys/bus/i2c/drivers/i2c_hid_acpi
-MT=/sys/bus/hid/drivers/hid-multitouch
+SYS=${TOUCHPAD_SYS:-/sys}          # outro caminho so nos testes
+DRV=$SYS/bus/i2c/drivers/i2c_hid_acpi
+MT=$SYS/bus/hid/drivers/hid-multitouch
 
 ok() { ls "$MT" 2>/dev/null | grep -qi '^0018:0911:5288\.'; }
+bound() { [ -e "$DRV/$DEV" ]; }
+# espera N passos de 0,2 s pelo hid-multitouch
+wait_ok() { n=$1; while [ "$n" -gt 0 ]; do ok && return 0; sleep 0.2; n=$((n - 1)); done; ok; }
 
-# Da tempo para a tentativa normal do kernel terminar
-i=0
-while [ $i -lt 8 ]; do
+# Tentativa normal do kernel: ate 8 s para o dispositivo e o driver aparecerem
+i=0; loose=0; held=0
+while [ $i -lt 40 ]; do
     ok && exit 0
-    sleep 1
+    if [ -e "$SYS/bus/i2c/devices/$DEV" ] && [ -d "$DRV" ]; then
+        if bound; then
+            loose=0; held=$((held + 1))
+            [ $held -ge 20 ] && break       # ligado ha 4 s sem hid-multitouch
+        else
+            held=0; loose=$((loose + 1))
+            [ $loose -ge 3 ] && break       # sem driver em 3 leituras seguidas
+        fi
+    fi
+    sleep 0.2
     i=$((i + 1))
 done
 
-[ -e "/sys/bus/i2c/devices/$DEV" ] || { echo "$DEV nao encontrado"; exit 1; }
+[ -e "$SYS/bus/i2c/devices/$DEV" ] || { echo "$DEV nao encontrado"; exit 1; }
 [ -d "$DRV" ] || { echo "driver i2c_hid_acpi nao carregado"; exit 1; }
 
 i=1
-while [ $i -le 8 ]; do
-    echo "touchpad sem hid-multitouch, tentativa $i de 8"
-    [ -e "$DRV/$DEV" ] && echo "$DEV" > "$DRV/unbind" 2>/dev/null
-    sleep 1
+while [ $i -le 12 ]; do
+    echo "touchpad sem hid-multitouch, tentativa $i de 12"
+    bound && echo "$DEV" > "$DRV/unbind" 2>/dev/null
+    [ $i -eq 1 ] && sleep 0.3 || sleep 1
+    # o bind responde na hora se o descritor falhar de novo
     echo "$DEV" > "$DRV/bind" 2>/dev/null
-    sleep 2
+    bound || sleep 0.3
+    bound && wait_ok 15
     if ok; then
         echo "touchpad recuperado na tentativa $i"
         exit 0
